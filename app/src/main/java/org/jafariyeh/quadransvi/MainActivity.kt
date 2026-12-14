@@ -17,8 +17,8 @@ import kotlin.math.*
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 22, 43)
-        window.navigationBarColor = Color.rgb(8, 22, 43)
+        window.statusBarColor = Color.rgb(5, 17, 39)
+        window.navigationBarColor = Color.rgb(5, 17, 39)
         setContentView(JafariyehClock(this))
     }
 }
@@ -31,7 +31,6 @@ class JafariyehClock(context: Context) : View(context) {
     private val gold = Color.rgb(204, 165, 91)
     private val brightGold = Color.rgb(239, 210, 151)
     private val ivory = Color.rgb(247, 232, 203)
-    private val red = Color.rgb(157, 65, 60)
     private val green = Color.rgb(74, 126, 94)
 
     private fun paint(
@@ -132,11 +131,12 @@ class JafariyehClock(context: Context) : View(context) {
             }
         )
 
-        c.drawCircle(cx, cy, r * 1.38f, paint(gold, 2.5f))
-        c.drawCircle(cx, cy, r * 1.34f, paint(turquoise, 1.5f))
+        c.drawCircle(cx, cy, r * 1.38f, paint(gold, 2.2f))
+        c.drawCircle(cx, cy, r * 1.34f, paint(turquoise, 1f))
     }
 
-    // SHEIKH LOTFOLLAH DOME-INSPIRED INTERIOR
+    // SAFAVID DOME-INSPIRED TILEWORK
+    // Restrained architectural ornament, not a photograph.
 
     private fun drawDomeArchitecture(
         c: Canvas,
@@ -144,151 +144,62 @@ class JafariyehClock(context: Context) : View(context) {
         cy: Float,
         r: Float
     ) {
-        // Dome's concentric tilework
+        // Inner dome outline
 
-        val rings = listOf(
-            0.82f, 0.77f, 0.72f,
-            0.67f, 0.62f, 0.57f,
-            0.52f, 0.47f, 0.42f
+        c.drawCircle(
+            cx, cy, r * 0.82f,
+            paint(gold, 1.4f)
         )
 
-        for (i in rings.indices) {
-            c.drawCircle(
-                cx, cy, r * rings[i],
-                paint(
-                    if (i % 2 == 0) gold else turquoise,
-                    if (i % 3 == 0) 1.8f else 0.9f
-                )
-            )
-        }
+        c.drawCircle(
+            cx, cy, r * 0.78f,
+            paint(turquoise, 0.8f)
+        )
 
-        // Radial dome rays
+        // Eight-pointed Safavid star
 
-        for (i in 0 until 48) {
-            val angle = -90.0 + i * 7.5
-
-            drawLine(
-                c, cx, cy,
-                r * 0.25f,
-                r * 0.81f,
-                angle,
-                paint(
-                    if (i % 2 == 0) brightGold else turquoise,
-                    if (i % 4 == 0) 1.4f else 0.65f
-                )
-            )
-        }
-
-        // Repeating floral petals
-
-        for (i in 0 until 24) {
-            val angle = -90.0 + i * 15.0
-            val p = xy(cx, cy, r * 0.69f, angle)
-
-            drawPetal(
-                c,
-                p.first,
-                p.second,
-                r * 0.075f,
-                angle,
-                if (i % 2 == 0) turquoise else gold
-            )
-        }
-
-        // Interlocking star geometry
-
-        for (offset in listOf(0.0, 30.0)) {
-            val path = Path()
-
-            for (i in 0 until 6) {
-                val a = Math.toRadians(
-                    -90.0 + offset + i * 60.0
-                )
-
-                val x = cx + r * 0.53f * cos(a).toFloat()
-                val y = cy + r * 0.53f * sin(a).toFloat()
-
-                if (i == 0) path.moveTo(x, y)
-                else path.lineTo(x, y)
-            }
-
-            path.close()
-            c.drawPath(path, paint(gold, 1.5f))
-        }
-
-        // Small tilework rosettes
-
-        for (i in 0 until 12) {
-            val angle = -90.0 + i * 30.0
-            val p = xy(cx, cy, r * 0.46f, angle)
-
-            drawRosette(
-                c,
-                p.first,
-                p.second,
-                r * 0.035f
-            )
-        }
-    }
-
-    private fun drawPetal(
-        c: Canvas,
-        x: Float,
-        y: Float,
-        size: Float,
-        angle: Double,
-        color: Int
-    ) {
-        c.save()
-        c.rotate(angle.toFloat() + 90f, x, y)
-
+        val outer = r * 0.43f
+        val inner = r * 0.20f
         val path = Path()
-        path.moveTo(x, y - size)
 
-        path.quadTo(
-            x + size * 0.65f,
-            y - size * 0.35f,
-            x,
-            y + size
-        )
+        for (i in 0 until 16) {
+            val radius =
+                if (i % 2 == 0) outer else inner
 
-        path.quadTo(
-            x - size * 0.65f,
-            y - size * 0.35f,
-            x,
-            y - size
-        )
+            val angle = Math.toRadians(
+                -90.0 + i * 22.5
+            )
+
+            val x = cx + radius * cos(angle).toFloat()
+            val y = cy + radius * sin(angle).toFloat()
+
+            if (i == 0) path.moveTo(x, y)
+            else path.lineTo(x, y)
+        }
 
         path.close()
-        c.drawPath(path, paint(color, 1.2f))
+        c.drawPath(path, paint(gold, 1.2f))
 
-        c.restore()
-    }
+        // Turquoise central rosette
 
-    private fun drawRosette(
-        c: Canvas,
-        x: Float,
-        y: Float,
-        size: Float
-    ) {
         for (i in 0 until 8) {
-            val a = Math.toRadians(i * 45.0)
-            val px = x + size * cos(a).toFloat()
-            val py = y + size * sin(a).toFloat()
+            val angle = Math.toRadians(i * 45.0)
+            val x = cx + r * 0.17f * cos(angle).toFloat()
+            val y = cy + r * 0.17f * sin(angle).toFloat()
 
             c.drawCircle(
-                px, py, size * 0.38f,
-                paint(gold, 1f)
+                x, y, r * 0.035f,
+                paint(turquoise, 1f)
             )
         }
 
         c.drawCircle(
-            x, y, size * 0.25f,
-            paint(turquoise, 1f, Paint.Style.FILL)
+            cx, cy, r * 0.075f,
+            paint(gold, 1.3f)
         )
     }
 
-    // OUTER FRAME
+    // OUTER FRAME: REDUCED MARKINGS
 
     private fun drawOuterFrame(
         c: Canvas,
@@ -296,37 +207,41 @@ class JafariyehClock(context: Context) : View(context) {
         cy: Float,
         r: Float
     ) {
-        val radii = listOf(
-            1.30f, 1.27f, 1.23f,
-            1.19f, 1.14f, 1.08f
+        c.drawCircle(
+            cx, cy, r * 1.30f,
+            paint(gold, 2f)
         )
 
-        for (i in radii.indices) {
-            c.drawCircle(
-                cx, cy, r * radii[i],
-                paint(
-                    if (i % 2 == 0) gold else turquoise,
-                    if (i == 0) 2.5f else 1.2f
-                )
-            )
-        }
+        c.drawCircle(
+            cx, cy, r * 1.24f,
+            paint(turquoise, 1f)
+        )
 
-        for (i in 0 until 72) {
-            val angle = -90.0 + i * 5.0
+        c.drawCircle(
+            cx, cy, r * 1.15f,
+            paint(gold, 0.8f)
+        )
+
+        // Only 24 delicate outer divisions
+
+        for (i in 0 until 24) {
+            val angle = -90.0 + i * 15.0
 
             drawLine(
                 c, cx, cy,
-                r * 1.29f,
-                r * 1.33f,
+                r * 1.27f,
+                if (i % 3 == 0) r * 1.33f else r * 1.30f,
                 angle,
-                paint(brightGold, 0.9f)
+                paint(brightGold, 0.8f)
             )
         }
     }
 
-    // ASTRONOMICAL SEASONAL YEAR
+    // ASTRONOMICAL SEASONS
+    // Approximate equinox and solstice dates for now.
 
     private fun seasonalBoundaries(year: Int): List<Calendar> {
+
         fun date(month: Int, day: Int): Calendar {
             return Calendar.getInstance().apply {
                 set(Calendar.YEAR, year)
@@ -344,14 +259,8 @@ class JafariyehClock(context: Context) : View(context) {
             date(Calendar.JUNE, 21),
             date(Calendar.SEPTEMBER, 22),
             date(Calendar.DECEMBER, 21),
-            Calendar.getInstance().apply {
-                set(Calendar.YEAR, year + 1)
-                set(Calendar.MONTH, Calendar.MARCH)
-                set(Calendar.DAY_OF_MONTH, 20)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
+            date(Calendar.MARCH, 20).apply {
+                add(Calendar.YEAR, 1)
             }
         )
     }
@@ -365,15 +274,14 @@ class JafariyehClock(context: Context) : View(context) {
         val now = Calendar.getInstance()
         val year = now.get(Calendar.YEAR)
 
-        val thisSpring = seasonalBoundaries(year)[0]
+        val spring = seasonalBoundaries(year)[0]
 
         val startYear =
-            if (now.timeInMillis >= thisSpring.timeInMillis) year
+            if (now.timeInMillis >= spring.timeInMillis)
+                year
             else year - 1
 
         val boundaries = seasonalBoundaries(startYear)
-
-        val nowMillis = now.timeInMillis
 
         var season = 0
         var progress = 0.0
@@ -382,57 +290,62 @@ class JafariyehClock(context: Context) : View(context) {
             val start = boundaries[i].timeInMillis
             val end = boundaries[i + 1].timeInMillis
 
-            if (nowMillis >= start && nowMillis < end) {
+            if (now.timeInMillis >= start &&
+                now.timeInMillis < end) {
+
                 season = i
-                progress = (nowMillis - start).toDouble() /
+
+                progress =
+                    (now.timeInMillis - start).toDouble() /
                     (end - start).toDouble()
+
                 break
             }
         }
 
-        val seasonNames = listOf(
-            "SPRING", "SUMMER", "AUTUMN", "WINTER"
+        val names = listOf(
+            "SPRING",
+            "SUMMER",
+            "AUTUMN",
+            "WINTER"
         )
 
-        val seasonColors = listOf(
-            green, turquoise, gold, ivory
+        val colors = listOf(
+            green,
+            turquoise,
+            gold,
+            ivory
         )
 
-        // Four astronomical seasonal divisions
+        // Four equal seasonal sectors
 
         for (i in 0 until 4) {
-            val middleAngle = -45.0 + i * 90.0
-            val p = xy(cx, cy, r * 1.055f, middleAngle)
+
+            val angle = -45.0 + i * 90.0
+            val p = xy(cx, cy, r * 1.075f, angle)
 
             c.drawText(
-                seasonNames[i],
+                names[i],
                 p.first,
-                p.second + r * 0.018f,
-                text(seasonColors[i], r * 0.045f, true)
+                p.second + r * 0.015f,
+                text(colors[i], r * 0.043f, true)
             )
-
-            val boundaryAngle = -90.0 + i * 90.0
 
             drawLine(
                 c, cx, cy,
-                r * 0.97f,
+                r * 0.96f,
                 r * 1.01f,
-                boundaryAngle,
-                paint(brightGold, 2f)
+                -90.0 + i * 90.0,
+                paint(brightGold, 1.5f)
             )
         }
 
         c.drawCircle(
             cx, cy, r * 0.99f,
-            paint(brightGold, 2f)
+            paint(brightGold, 1.5f)
         )
 
-        c.drawCircle(
-            cx, cy, r * 0.96f,
-            paint(turquoise, 1f)
-        )
-
-        // Annual cycle begins at 6 with spring
+        // Annual indicator
 
         val annualProgress = (season + progress) / 4.0
         val angle = -90.0 + annualProgress * 360.0
@@ -442,28 +355,19 @@ class JafariyehClock(context: Context) : View(context) {
         c.drawCircle(
             marker.first,
             marker.second,
-            r * 0.028f,
+            r * 0.025f,
             paint(turquoise, 1f, Paint.Style.FILL)
         )
 
         c.drawCircle(
             marker.first,
             marker.second,
-            r * 0.044f,
-            paint(brightGold, 1.6f)
-        )
-
-        // Current season inside the dial
-
-        c.drawText(
-            seasonNames[season],
-            cx,
-            cy + r * 0.32f,
-            text(brightGold, r * 0.047f, true)
+            r * 0.042f,
+            paint(brightGold, 1.4f)
         )
     }
 
-    // MAIN SIX-HOUR DIAL
+    // SIX-HOUR DIAL
 
     private fun drawMainDial(
         c: Canvas,
@@ -473,28 +377,33 @@ class JafariyehClock(context: Context) : View(context) {
     ) {
         c.drawCircle(
             cx, cy, r * 0.87f,
-            paint(deepBlue, 1f, Paint.Style.FILL)
+            paint(gold, 2f)
         )
 
-        c.drawCircle(cx, cy, r * 0.87f, paint(gold, 2.5f))
-        c.drawCircle(cx, cy, r * 0.83f, paint(turquoise, 1.4f))
+        c.drawCircle(
+            cx, cy, r * 0.83f,
+            paint(turquoise, 1f)
+        )
 
-        // Minute graduations
+        // Reduced to 24 subtle minute divisions
 
-        for (i in 0 until 60) {
-            val angle = -90.0 + i * 6.0
+        for (i in 0 until 24) {
+            val angle = -90.0 + i * 15.0
 
             drawLine(
                 c, cx, cy,
                 r * 0.79f,
-                if (i % 5 == 0) r * 0.73f else r * 0.765f,
+                if (i % 4 == 0) r * 0.73f else r * 0.765f,
                 angle,
-                paint(gold, if (i % 5 == 0) 1.8f else 0.7f)
+                paint(
+                    if (i % 4 == 0) brightGold else gold,
+                    if (i % 4 == 0) 1.3f else 0.6f
+                )
             )
         }
     }
 
-    // NUMERALS: 6, 1, 2, 3, 4, 5
+    // NUMERALS: ۶، ۱، ۲، ۳، ۴، ۵
 
     private fun drawNumerals(
         c: Canvas,
@@ -507,6 +416,7 @@ class JafariyehClock(context: Context) : View(context) {
         )
 
         for (i in numerals.indices) {
+
             val angle = -90.0 + i * 60.0
             val p = xy(cx, cy, r * 0.65f, angle)
 
@@ -520,6 +430,7 @@ class JafariyehClock(context: Context) : View(context) {
     }
 
     // FOUR DAILY QUARTERS
+    // Two Kashmiri Pahars in each six-hour quarter.
 
     private fun drawDailyQuarters(
         c: Canvas,
@@ -527,46 +438,38 @@ class JafariyehClock(context: Context) : View(context) {
         cy: Float,
         r: Float
     ) {
-        val radius = r * 0.53f
+        val radius = r * 0.52f
 
         c.drawCircle(
             cx, cy, radius,
-            paint(turquoise, 1.4f)
+            paint(turquoise, 1.2f)
         )
 
-        // Quarter boundaries
+        // Four six-hour divisions
 
         for (i in 0 until 4) {
-            val angle = -90.0 + i * 90.0
-
             drawLine(
                 c, cx, cy,
                 radius * 0.72f,
                 radius,
+                -90.0 + i * 90.0,
+                paint(gold, 1.5f)
+            )
+        }
+
+        // Eight three-hour Pahar divisions
+
+        for (i in 0 until 8) {
+            val angle = -90.0 + i * 45.0
+
+            drawLine(
+                c, cx, cy,
+                radius * 0.91f,
+                radius,
                 angle,
-                paint(gold, 1.7f)
+                paint(turquoise, 0.8f)
             )
         }
-
-        // Quarter I begins at 6 PM
-
-        val labels = listOf(
-            "I", "II", "III", "IV"
-        )
-
-        for (i in 0 until 4) {
-            val angle = -45.0 + i * 90.0
-            val p = xy(cx, cy, radius * 0.82f, angle)
-
-            c.drawText(
-                labels[i],
-                p.first,
-                p.second + r * 0.018f,
-                text(brightGold, r * 0.055f, true)
-            )
-        }
-
-        // Current quarter, starting at 18:00
 
         val cal = Calendar.getInstance()
 
@@ -575,22 +478,22 @@ class JafariyehClock(context: Context) : View(context) {
             cal.get(Calendar.MINUTE) * 60.0 +
             cal.get(Calendar.SECOND)
 
+        // Day begins at 6 PM
+
         val secondsFromSixPM =
             (seconds + 21600.0) % 86400.0
 
-        val quarter = (secondsFromSixPM / 21600.0).toInt() + 1
+        val quarter =
+            (secondsFromSixPM / 21600.0).toInt() + 1
 
-        c.drawText(
-            "QUARTER $quarter",
-            cx,
-            cy - r * 0.19f,
-            text(turquoise, r * 0.045f, true)
-        )
+        val pahar =
+            (secondsFromSixPM / 10800.0).toInt() + 1
 
-        // Moving point for the 24-hour day
+        // Daily moving indicator
 
         val dailyProgress = secondsFromSixPM / 86400.0
         val angle = -90.0 + dailyProgress * 360.0
+
         val marker = xy(cx, cy, radius, angle)
 
         c.drawCircle(
@@ -604,11 +507,27 @@ class JafariyehClock(context: Context) : View(context) {
             marker.first,
             marker.second,
             r * 0.038f,
-            paint(turquoise, 1.5f)
+            paint(turquoise, 1.3f)
+        )
+
+        // Current quarter and Pahar
+
+        c.drawText(
+            "QUARTER $quarter",
+            cx,
+            cy - r * 0.18f,
+            text(brightGold, r * 0.047f, true)
+        )
+
+        c.drawText(
+            "PAHAR $pahar / 8",
+            cx,
+            cy - r * 0.105f,
+            text(turquoise, r * 0.041f, true)
         )
     }
 
-    // CLOCK HANDS
+    // MAIN CLOCK HANDS
 
     private fun drawHands(
         c: Canvas,
@@ -627,7 +546,8 @@ class JafariyehClock(context: Context) : View(context) {
             minute * 60.0 +
             second
 
-        // Main hand: six-hour revolution starting at 6 PM
+        // One revolution = six hours
+        // The cycle starts at 6 PM.
 
         val sixHourSeconds =
             (totalSeconds + 21600.0) % 21600.0
@@ -646,7 +566,8 @@ class JafariyehClock(context: Context) : View(context) {
         // Minute hand: one revolution per hour
 
         val minuteAngle =
-            -90.0 + (minute * 60.0 + second) / 3600.0 * 360.0
+            -90.0 +
+            (minute * 60.0 + second) / 3600.0 * 360.0
 
         drawHand(
             c, cx, cy,
@@ -658,8 +579,7 @@ class JafariyehClock(context: Context) : View(context) {
 
         // Second hand
 
-        val secondAngle =
-            -90.0 + second * 6.0
+        val secondAngle = -90.0 + second * 6.0
 
         drawHand(
             c, cx, cy,
@@ -698,7 +618,7 @@ class JafariyehClock(context: Context) : View(context) {
         )
     }
 
-    // CENTRAL DOME MEDALLION
+    // CENTRAL MEDALLION
 
     private fun drawCentralMedallion(
         c: Canvas,
@@ -716,8 +636,9 @@ class JafariyehClock(context: Context) : View(context) {
             paint(lapis, 1f, Paint.Style.FILL)
         )
 
-        drawRosette(
-            c, cx, cy, r * 0.060f
+        c.drawCircle(
+            cx, cy, r * 0.045f,
+            paint(turquoise, 1f, Paint.Style.FILL)
         )
 
         c.drawCircle(
@@ -726,7 +647,7 @@ class JafariyehClock(context: Context) : View(context) {
         )
     }
 
-    // INSCRIPTION AND DIGITAL TIME
+    // DIGITAL TIME AND INSCRIPTION
 
     private fun drawInscription(
         c: Canvas,
