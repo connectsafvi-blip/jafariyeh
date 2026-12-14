@@ -75,7 +75,33 @@ class JafariyehClock : View {
             9f,
             paint
         )
+// Annual progression marker
+val now = java.util.Calendar.getInstance()
 
+val yearStart = now.clone() as java.util.Calendar
+yearStart.set(java.util.Calendar.DAY_OF_YEAR, 1)
+yearStart.set(java.util.Calendar.HOUR_OF_DAY, 0)
+yearStart.set(java.util.Calendar.MINUTE, 0)
+yearStart.set(java.util.Calendar.SECOND, 0)
+yearStart.set(java.util.Calendar.MILLISECOND, 0)
+
+val nextYear = yearStart.clone() as java.util.Calendar
+nextYear.add(java.util.Calendar.YEAR, 1)
+
+val yearProgress =
+    (now.timeInMillis - yearStart.timeInMillis).toFloat() /
+    (nextYear.timeInMillis - yearStart.timeInMillis)
+
+val yearAngle = Math.toRadians(yearProgress * 360.0 - 90.0)
+
+paint.color = Color.rgb(220, 165, 65)
+
+canvas.drawCircle(
+    cx + (radius * 1.08f * kotlin.math.cos(yearAngle)).toFloat(),
+    cy + (radius * 1.08f * kotlin.math.sin(yearAngle)).toFloat(),
+    10f,
+    paint
+)
         paint.color = Color.rgb(205, 169, 95)
         canvas.drawCircle(cx, cy, 7f, paint)
 
