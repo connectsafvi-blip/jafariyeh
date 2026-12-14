@@ -120,5 +120,4 @@ class JafariyehClock(context: android.content.Context) : View(context) {
 
         canvas.drawCircle(cx, cy, r * 0.99f, paint(paleGold, 2f))
 
-        val seasons = listOf(
-            "SPRING", "SUMMER", "
+        val seasons = listOf("SPRING", "SUMMER", "AUTUMN", "WINTER")
