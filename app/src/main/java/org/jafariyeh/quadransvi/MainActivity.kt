@@ -111,13 +111,31 @@ class JafariyehClock(context: android.content.Context) : View(context) {
         canvas.drawCircle(cx, cy, r * 1.06f, paint(gold, 1f))
 
         // Annual quadrant ring
-        val yearRect = RectF(
-            cx - r * 1.04f,
-            cy - r * 1.04f,
-            cx + r * 1.04f,
-            cy + r * 1.04f
-        )
+val yearRect = RectF(
+    cx - r * 1.04f,
+    cy - r * 1.04f,
+    cx + r * 1.04f,
+    cy + r * 1.04f
+)
 
-        canvas.drawCircle(cx, cy, r * 0.99f, paint(paleGold, 2f))
+canvas.drawCircle(cx, cy, r * 0.99f, paint(paleGold, 2f))
 
-        val seasons = listOf("SPRING", "SUMMER", "AUTUMN", "WINTER")
+val seasons = listOf("SPRING", "SUMMER", "AUTUMN", "WINTER")
+
+val seasonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = gold
+    textSize = r * 0.045f
+    textAlign = Paint.Align.CENTER
+}
+
+for (i in seasons.indices) {
+    val angle = i * 90f - 45f
+    val rad = Math.toRadians(angle.toDouble())
+
+    val tx = cx + (r * 1.04f * kotlin.math.cos(rad)).toFloat()
+    val ty = cy + (r * 1.04f * kotlin.math.sin(rad)).toFloat()
+
+    canvas.drawText(seasons[i], tx, ty, seasonPaint)
+}
+    }
+}
