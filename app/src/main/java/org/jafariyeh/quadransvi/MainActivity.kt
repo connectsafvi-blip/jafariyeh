@@ -658,81 +658,89 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
     }
 
     private fun drawReadout(
-        c: Canvas,
-        cx: Float,
-        cy: Float,
-        r: Float,
-        now: Calendar
-    ) {
-        val d = persianDate(now)
+    c: Canvas,
+    cx: Float,
+    cy: Float,
+    r: Float,
+    now: Calendar
+) {
+    val d = persianDate(now)
 
-        val hour = now.get(Calendar.HOUR_OF_DAY)
-        val minute = now.get(Calendar.MINUTE)
-        val second = now.get(Calendar.SECOND)
+    val hour = now.get(Calendar.HOUR_OF_DAY)
+    val minute = now.get(Calendar.MINUTE)
+    val second = now.get(Calendar.SECOND)
 
-        val quarter = quarterNumber(hour)
-        val quarterNames = arrayOf("I", "II", "III", "IV")
+    val quarter = quarterNumber(hour)
+    val quarterNames = arrayOf("I", "II", "III", "IV")
 
-        val quarterStart = (18 + quarter * 6) % 24
-        val hourInQuarter =
-                ((hour - quarterStart + 24) % 24) + 1
+    val quarterStart = (18 + quarter * 6) % 24
+    val hourInQuarter =
+        ((hour - quarterStart + 24) % 24) + 1
 
-        val y = cy + r * 1.13f
+    val y = cy + r * 1.13f
 
-        setPaint(gold, 1f, Paint.Style.FILL)
-        p.textSize = 16f
-        c.drawText(
-            String.format(
-                Locale.ENGLISH,
-                "%s : %02d : %02d : %02d",
-                quarterNames[quarter],
-                hourInQuarter,
-                minute,
-                second
-            ),
-            cx, y, p
-        )
+    // Quarter time
+    setPaint(gold, 1f, Paint.Style.FILL)
+    p.typeface = android.graphics.Typeface.create(
+        android.graphics.Typeface.DEFAULT,
+        android.graphics.Typeface.BOLD
+    )
+    p.textSize = 21f
 
-        setPaint(cream, 1f, Paint.Style.FILL)
-        p.textSize = 11f
-        c.drawText(
-            "QUARTER : HOUR : MINUTE : SECOND",
-            cx, y + 19f, p
-        )
+    c.drawText(
+        String.format(
+            Locale.ENGLISH,
+            "%s : %02d : %02d : %02d",
+            quarterNames[quarter],
+            hourInQuarter,
+            minute,
+            second
+        ),
+        cx, y, p
+    )
 
-        setPaint(gold, 1f, Paint.Style.FILL)
-        p.textSize = 12f
-        c.drawText(
-            "${d.year} : ${d.season} : ${d.monthName} : ${d.day}",
-            cx, y + 47f, p
-        )
+    setPaint(cream, 1f, Paint.Style.FILL)
+    p.textSize = 13f
+    c.drawText(
+        "QUARTER : HOUR : MINUTE : SECOND",
+        cx, y + 22f, p
+    )
 
-        setPaint(cream, 1f, Paint.Style.FILL)
-        p.textSize = 10f
-        c.drawText(
-            "YEAR : SEASON : MONTH : DAY",
-            cx, y + 65f, p
-        )
+    // Persian date
+    setPaint(gold, 1f, Paint.Style.FILL)
+    p.textSize = 17f
+    c.drawText(
+        "${d.year} : ${d.season} : ${d.monthName} : ${d.day}",
+        cx, y + 55f, p
+    )
 
-        setPaint(turquoise, 1f, Paint.Style.FILL)
-        p.textSize = 12f
-        c.drawText(
-            "QUARTER : ${quarterNames[quarter]}",
-            cx, y + 88f, p
-        )
+    setPaint(cream, 1f, Paint.Style.FILL)
+    p.textSize = 13f
+    c.drawText(
+        "YEAR : SEASON : MONTH : DAY",
+        cx, y + 76f, p
+    )
 
-        setPaint(cream, 1f, Paint.Style.FILL)
-        p.textSize = 10f
-        c.drawText(
-            "SUN  •  MOON  •  LOCAL SKY",
-            cx, y + 111f, p
-        )
+    // Quarter
+    setPaint(turquoise, 1f, Paint.Style.FILL)
+    p.textSize = 17f
+    c.drawText(
+        "QUARTER : ${quarterNames[quarter]}",
+        cx, y + 105f, p
+    )
 
-        setPaint(muted, 1f, Paint.Style.FILL)
-        p.textSize = 9f
-        c.drawText(
-            "SRINAGAR  34.08° N  74.83° E",
-            cx, y + 130f, p
-        )
-    }
+    // Astrolabe information
+    setPaint(cream, 1f, Paint.Style.FILL)
+    p.textSize = 14f
+    c.drawText(
+        "SUN  •  MOON  •  LOCAL SKY",
+        cx, y + 132f, p
+    )
+
+    setPaint(muted, 1f, Paint.Style.FILL)
+    p.textSize = 12f
+    c.drawText(
+        "SRINAGAR  34.08° N  74.83° E",
+        cx, y + 155f, p
+    )
 }
