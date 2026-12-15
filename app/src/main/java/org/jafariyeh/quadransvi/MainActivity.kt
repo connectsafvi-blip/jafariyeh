@@ -744,3 +744,4 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
         cx, y + 155f, p
     )
 }
+}
