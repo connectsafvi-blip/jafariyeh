@@ -673,9 +673,10 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
     val quarter = quarterNumber(hour)
     val quarterNames = arrayOf("I", "II", "III", "IV")
 
-    val quarterStart = (18 + quarter * 6) % 24
-    val hourInQuarter =
-        ((hour - quarterStart + 24) % 24) + 1
+val quarter = ((hour + 5) / 6) % 4
+val hourInQuarter = ((hour + 5) % 6) + 1
+
+val quarterNames = arrayOf("I", "II", "III", "IV")
 
     val y = cy + r * 1.13f
 
@@ -744,4 +745,63 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
         cx, y + 155f, p
     )
 }
+   private fun drawAllBoundaries(canvas: Canvas) {
+
+    val cx = width / 2f
+    val cy = height / 2f
+    val radius = minOf(width, height) / 2f
+
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = radius * 0.018f
+    }
+
+    // Four daily quarter boundaries
+    val quarterColours = intArrayOf(
+        Color.rgb(190, 55, 65),   // Midnight
+        Color.rgb(35, 145, 190),  // 6 AM
+        Color.rgb(220, 160, 45),  // Noon
+        Color.rgb(35, 155, 115)   // 6 PM
+    )
+
+    // Four seasonal boundaries
+    val seasonColours = intArrayOf(
+        Color.rgb(40, 155, 105),  // Spring
+        Color.rgb(225, 175, 55),  // Summer
+        Color.rgb(180, 95, 55),   // Autumn
+        Color.rgb(65, 115, 190)   // Winter
+    )
+
+    // Draw radial divisions
+    for (i in 0 until 4) {
+        val angle = Math.toRadians(-90.0 + i * 90.0)
+
+        val dx = kotlin.math.cos(angle).toFloat()
+        val dy = kotlin.math.sin(angle).toFloat()
+
+        // Quarter ring boundaries
+        paint.strokeWidth = radius * 0.018f
+        paint.color = quarterColours[i]
+
+        canvas.drawLine(
+            cx + dx * radius * 0.56f,
+            cy + dy * radius * 0.56f,
+            cx + dx * radius * 0.72f,
+            cy + dy * radius * 0.72f,
+            paint
+        )
+
+        // Season ring boundaries
+        paint.strokeWidth = radius * 0.022f
+        paint.color = seasonColours[i]
+
+        canvas.drawLine(
+            cx + dx * radius * 0.83f,
+            cy + dy * radius * 0.83f,
+            cx + dx * radius * 0.98f,
+            cy + dy * radius * 0.98f,
+            paint
+        )
+    } 
 }
