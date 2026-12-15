@@ -206,7 +206,7 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
         c.drawText(names[i], x, y + 4f, p)
     }
 
-    val angle = -PI / 2 + dayProgress(now) * 2 * PI
+    val angle = -PI / 2.0 + dayProgress(now).toDouble() * 2.0 * PI
     val x = cx + cos(angle).toFloat() * radius
     val y = cy + sin(angle).toFloat() * radius
 
