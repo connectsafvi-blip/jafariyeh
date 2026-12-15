@@ -118,7 +118,20 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
         return ((now.timeInMillis - start).toDouble() /
                 (end - start).toDouble()).coerceIn(0.0, 0.999999)
     }
+    private fun dayProgress(now: Calendar): Double {
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val minute = now.get(Calendar.MINUTE)
+        val second = now.get(Calendar.SECOND)
+        val millis = now.get(Calendar.MILLISECOND)
 
+        val elapsed =
+            hour * 3600000.0 +
+            minute * 60000.0 +
+            second * 1000.0 +
+            millis
+
+        return elapsed / 86400000.0
+    }
     private fun drawYearRing(
     c: Canvas, cx: Float, cy: Float,
     r: Float, now: Calendar
