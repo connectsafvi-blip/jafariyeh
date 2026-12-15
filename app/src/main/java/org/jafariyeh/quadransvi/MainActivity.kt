@@ -670,9 +670,6 @@ class JafariyehInstrument(context: android.content.Context) : View(context) {
     val minute = now.get(Calendar.MINUTE)
     val second = now.get(Calendar.SECOND)
 
-    val quarter = quarterNumber(hour)
-    val quarterNames = arrayOf("I", "II", "III", "IV")
-
 val quarter = ((hour + 5) / 6) % 4
 val hourInQuarter = ((hour + 5) % 6) + 1
 
@@ -804,4 +801,5 @@ val quarterNames = arrayOf("I", "II", "III", "IV")
             paint
         )
     } 
+}
 }
