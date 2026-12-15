@@ -9,443 +9,730 @@ import android.graphics.Color
 import android.graphics.RectF
 import java.util.Calendar
 import java.util.Locale
-import java.text.SimpleDateFormat
 import kotlin.math.*
 
 class MainActivity : Activity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(10, 35, 39)
-        window.navigationBarColor = Color.rgb(10, 35, 39)
+        window.statusBarColor = Color.rgb(9, 31, 35)
+        window.navigationBarColor = Color.rgb(9, 31, 35)
         setContentView(JafariyehInstrument(this))
     }
 }
 
 class JafariyehInstrument(context: android.content.Context) : View(context) {
 
-    private val background = Color.rgb(10, 35, 39)
-    private val gold = Color.rgb(218, 176, 91)
-    private val turquoise = Color.rgb(53, 211, 190)
-    private val cream = Color.rgb(244, 226, 184)
-    private val muted = Color.rgb(135, 163, 151)
-    private val red = Color.rgb(190, 83, 69)
+    private val bg = Color.rgb(9, 31, 35)
+    private val gold = Color.rgb(224, 181, 91)
+    private val turquoise = Color.rgb(50, 207, 185)
+    private val cream = Color.rgb(246, 231, 195)
+    private val muted = Color.rgb(113, 151, 145)
+    private val red = Color.rgb(194, 83, 70)
+    private val blue = Color.rgb(100, 160, 220)
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    private fun paint(
+    private val latitude = 34.08
+    private val longitude = 74.83
+
+    private fun setPaint(
         color: Int,
-        size: Float = 2f,
+        width: Float = 1f,
         style: Paint.Style = Paint.Style.STROKE
     ) {
         p.color = color
-        p.strokeWidth = size
+        p.strokeWidth = width
         p.style = style
+        p.strokeCap = Paint.Cap.ROUND
         p.textAlign = Paint.Align.CENTER
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-
-        canvas.drawColor(background)
+        canvas.drawColor(bg)
 
         val w = width.toFloat()
         val h = height.toFloat()
-
         val cx = w / 2f
-        val cy = h * 0.405f
-        val r = min(w * 0.465f, h * 0.345f)
+        val cy = h * 0.36f
+        val r = min(w * 0.46f, h * 0.285f)
 
         val now = Calendar.getInstance()
 
-        drawTitle(canvas, cx, h)
-        drawOuterSeasonRing(canvas, cx, cy, r, now)
-        drawDailyQuarterRing(canvas, cx, cy, r, now)
-        drawAstrolabeRing(canvas, cx, cy, r)
-        drawClock(canvas, cx, cy, r, now)
-        drawInformation(canvas, cx, cy, r, now)
+        drawHeading(canvas, cx)
+        drawYearRing(canvas, cx, cy, r, now)
+        drawQuarterRing(canvas, cx, cy, r, now)
+        drawAstrolabe(canvas, cx, cy, r, now)
+        drawSixHourClock(canvas, cx, cy, r, now)
+        drawReadout(canvas, cx, cy, r, now)
 
-        postInvalidateDelayed(1000)
-    }
-
-    private fun drawTitle(canvas: Canvas, cx: Float, h: Float) {
-        paint(gold, 2f, Paint.Style.FILL)
-        p.textSize = 25f
-        canvas.drawText("JAFARIYEH", cx, 42f, p)
-
-        paint(cream, 1f, Paint.Style.FILL)
-        p.textSize = 11f
-        canvas.drawText("QUADRANS VI  •  ASTROLABE", cx, 63f, p)
+        postInvalidateDelayed(250)
     }
 
     // ------------------------------------------------
-    // OUTER RING: FOUR SEASONS AND YEAR MARKER
+    // HEADING
     // ------------------------------------------------
 
-    private fun drawOuterSeasonRing(
-        canvas: Canvas,
-        cx: Float,
-        cy: Float,
-        r: Float,
-        now: Calendar
+    private fun drawHeading(canvas: Canvas, cx: Float) {
+        setPaint(gold, 1f, Paint.Style.FILL)
+        p.textSize = 23f
+        canvas.drawText("JAFARIYEH", cx, 34f, p)
+
+        setPaint(cream, 1f, Paint.Style.FILL)
+        p.textSize = 10f
+        canvas.drawText(
+            "QUADRANS VI  •  CELESTIAL ASTROLABE",
+            cx, 53f, p
+        )
+    }
+
+    // ------------------------------------------------
+    // YEAR / SEASON RING
+    // Approximate solar-year boundaries
+    // ------------------------------------------------
+
+    private fun springStart(year: Int): Long {
+        val c = Calendar.getInstance()
+        c.clear()
+        c.set(year, Calendar.MARCH, 20, 0, 0, 0)
+        return c.timeInMillis
+    }
+
+    private fun yearProgress(now: Calendar): Double {
+        val y = now.get(Calendar.YEAR)
+        val currentSpring = springStart(y)
+
+        val start = if (now.timeInMillis >= currentSpring) {
+            currentSpring
+        } else {
+            springStart(y - 1)
+        }
+
+        val end = if (now.timeInMillis >= currentSpring) {
+            springStart(y + 1)
+        } else {
+            currentSpring
+        }
+
+        return ((now.timeInMillis - start).toDouble() /
+                (end - start).toDouble()).coerceIn(0.0, 0.999999)
+    }
+
+    private fun drawYearRing(
+        c: Canvas, cx: Float, cy: Float,
+        r: Float, now: Calendar
     ) {
-        val radius = r * 0.94f
+        val radius = r * 0.97f
 
-        val seasons = arrayOf(
-            "SPRING",
-            "SUMMER",
-            "AUTUMN",
-            "WINTER"
+        val names = arrayOf(
+            "SPRING", "SUMMER", "AUTUMN", "WINTER"
         )
 
         for (i in 0..3) {
             val start = -90f + i * 90f
 
-            paint(gold, 4f)
-            canvas.drawArc(
-                RectF(
-                    cx - radius, cy - radius,
-                    cx + radius, cy + radius
-                ),
+            setPaint(gold, 3f)
+            c.drawArc(
+                RectF(cx-radius, cy-radius, cx+radius, cy+radius),
                 start, 90f, false, p
             )
 
-            val angle = Math.toRadians((start + 45f).toDouble())
-            val tx = cx + cos(angle).toFloat() * radius * 0.87f
-            val ty = cy + sin(angle).toFloat() * radius * 0.87f
+            val a = Math.toRadians((start + 45f).toDouble())
+            val x = cx + cos(a).toFloat() * radius * 0.84f
+            val y = cy + sin(a).toFloat() * radius * 0.84f
 
-            paint(cream, 1f, Paint.Style.FILL)
-            p.textSize = r * 0.052f
-            canvas.drawText(seasons[i], tx, ty + 4f, p)
+            setPaint(cream, 1f, Paint.Style.FILL)
+            p.textSize = r * 0.047f
+            c.drawText(names[i], x, y + 4f, p)
         }
 
-        // Moving year marker
-        val yearProgress = getYearProgress(now)
-        val markerAngle = -PI / 2.0 + yearProgress * 2.0 * PI
+        // Gold marker: position in the solar year
+        val angle = -PI / 2 + yearProgress(now) * 2 * PI
+        val x = cx + cos(angle).toFloat() * radius
+        val y = cy + sin(angle).toFloat() * radius
 
-        val mx = cx + cos(markerAngle).toFloat() * radius
-        val my = cy + sin(markerAngle).toFloat() * radius
-
-        paint(gold, 2f)
-        canvas.drawLine(
-            cx + cos(markerAngle).toFloat() * radius * 0.78f,
-            cy + sin(markerAngle).toFloat() * radius * 0.78f,
-            mx, my, p
+        setPaint(gold, 2f)
+        c.drawLine(
+            cx + cos(angle).toFloat() * radius * 0.77f,
+            cy + sin(angle).toFloat() * radius * 0.77f,
+            x, y, p
         )
 
-        paint(gold, 12f, Paint.Style.FILL)
-        canvas.drawCircle(mx, my, 7f, p)
-
-        paint(cream, 2f)
-        canvas.drawCircle(mx, my, 11f, p)
-    }
-
-    private fun getYearProgress(now: Calendar): Double {
-        val year = now.get(Calendar.YEAR)
-
-        fun dateMillis(y: Int, month: Int, day: Int): Long {
-            val c = Calendar.getInstance()
-            c.clear()
-            c.set(y, month, day, 0, 0, 0)
-            return c.timeInMillis
-        }
-
-        val thisSpring = dateMillis(year, Calendar.MARCH, 20)
-
-        val start = if (now.timeInMillis >= thisSpring) {
-            thisSpring
-        } else {
-            dateMillis(year - 1, Calendar.MARCH, 20)
-        }
-
-        val endYear = if (now.timeInMillis >= thisSpring) {
-            year + 1
-        } else {
-            year
-        }
-
-        val end = dateMillis(endYear, Calendar.MARCH, 20)
-
-        return (
-            (now.timeInMillis - start).toDouble() /
-            (end - start).toDouble()
-        ).coerceIn(0.0, 0.999999)
+        setPaint(gold, 1f, Paint.Style.FILL)
+        c.drawCircle(x, y, 7f, p)
+        setPaint(cream, 1f)
+        c.drawCircle(x, y, 10f, p)
     }
 
     // ------------------------------------------------
-    // MIDDLE RING: FOUR DAILY QUARTERS AND DAY MARKER
+    // DAILY QUARTER RING
     // ------------------------------------------------
 
-    private fun drawDailyQuarterRing(
-        canvas: Canvas,
-        cx: Float,
-        cy: Float,
-        r: Float,
-        now: Calendar
+    private fun quarterNumber(hour: Int): Int {
+        return ((hour + 6) / 6) % 4
+    }
+
+    private fun dayProgress(now: Calendar): Double {
+        val h = now.get(Calendar.HOUR_OF_DAY)
+        val m = now.get(Calendar.MINUTE)
+        val s = now.get(Calendar.SECOND)
+
+        val elapsed = ((h - 18 + 24) % 24) * 3600 +
+                m * 60 + s
+
+        return elapsed / 86400.0
+    }
+
+    private fun drawQuarterRing(
+        c: Canvas, cx: Float, cy: Float,
+        r: Float, now: Calendar
     ) {
         val radius = r * 0.76f
-
-        val quarters = arrayOf("I", "II", "III", "IV")
+        val names = arrayOf("I", "II", "III", "IV")
 
         for (i in 0..3) {
             val start = -90f + i * 90f
 
-            paint(turquoise, 3f)
-            canvas.drawArc(
-                RectF(
-                    cx - radius, cy - radius,
-                    cx + radius, cy + radius
-                ),
+            setPaint(turquoise, 2.5f)
+            c.drawArc(
+                RectF(cx-radius, cy-radius, cx+radius, cy+radius),
                 start, 90f, false, p
             )
 
-            val angle = Math.toRadians((start + 45f).toDouble())
+            val a = Math.toRadians((start + 45f).toDouble())
+            val x = cx + cos(a).toFloat() * radius * 0.85f
+            val y = cy + sin(a).toFloat() * radius * 0.85f
 
-            val tx = cx + cos(angle).toFloat() * radius * 0.86f
-            val ty = cy + sin(angle).toFloat() * radius * 0.86f
-
-            paint(cream, 1f, Paint.Style.FILL)
-            p.textSize = r * 0.075f
-            canvas.drawText(quarters[i], tx, ty + 5f, p)
+            setPaint(cream, 1f, Paint.Style.FILL)
+            p.textSize = r * 0.07f
+            c.drawText(names[i], x, y + 4f, p)
         }
 
-        // The day begins at 18:00.
-        val hour = now.get(Calendar.HOUR_OF_DAY)
-        val minute = now.get(Calendar.MINUTE)
-        val second = now.get(Calendar.SECOND)
+        // Turquoise marker: position in the 24-hour day
+        val angle = -PI / 2 + dayProgress(now) * 2 * PI
+        val x = cx + cos(angle).toFloat() * radius
+        val y = cy + sin(angle).toFloat() * radius
 
-        val secondsSinceSixPM =
-            ((hour - 18 + 24) % 24) * 3600 +
-            minute * 60 + second
-
-        val dayProgress = secondsSinceSixPM / 86400.0
-        val angle = -PI / 2.0 + dayProgress * 2.0 * PI
-
-        val mx = cx + cos(angle).toFloat() * radius
-        val my = cy + sin(angle).toFloat() * radius
-
-        paint(turquoise, 3f)
-        canvas.drawLine(
-            cx + cos(angle).toFloat() * radius * 0.79f,
-            cy + sin(angle).toFloat() * radius * 0.79f,
-            mx, my, p
+        setPaint(turquoise, 2f)
+        c.drawLine(
+            cx + cos(angle).toFloat() * radius * 0.78f,
+            cy + sin(angle).toFloat() * radius * 0.78f,
+            x, y, p
         )
 
-        paint(turquoise, 12f, Paint.Style.FILL)
-        canvas.drawCircle(mx, my, 7f, p)
-
-        paint(cream, 2f)
-        canvas.drawCircle(mx, my, 11f, p)
+        setPaint(turquoise, 1f, Paint.Style.FILL)
+        c.drawCircle(x, y, 7f, p)
+        setPaint(cream, 1f)
+        c.drawCircle(x, y, 10f, p)
     }
 
     // ------------------------------------------------
-    // ASTROLABE RING
+    // ASTRONOMICAL CALCULATIONS
+    // Approximate solar and lunar positions
     // ------------------------------------------------
 
-    private fun drawAstrolabeRing(
-        canvas: Canvas,
+    private data class SkyPosition(
+        val altitude: Double,
+        val azimuth: Double
+    )
+
+    private fun julianDay(cal: Calendar): Double {
+        return cal.timeInMillis / 86400000.0 + 2440587.5
+    }
+
+    private fun solarPosition(
+        jd: Double
+    ): Pair<Double, Double> {
+
+        val t = (jd - 2451545.0) / 36525.0
+
+        val l0 = (280.46646 + t *
+                (36000.76983 + t * 0.0003032)) % 360.0
+
+        val m = Math.toRadians(
+            357.52911 + t *
+                    (35999.05029 - 0.0001537 * t)
+        )
+
+        val c = (1.914602 - t *
+                (0.004817 + 0.000014 * t)) * sin(m) +
+                (0.019993 - 0.000101 * t) * sin(2 * m) +
+                0.000289 * sin(3 * m)
+
+        val trueLongitude = l0 + c
+
+        val omega = 125.04 - 1934.136 * t
+        val apparentLongitude = trueLongitude -
+                0.00569 - 0.00478 *
+                sin(Math.toRadians(omega))
+
+        val obliquity = 23.439291 -
+                0.0130042 * t +
+                0.00256 * cos(Math.toRadians(omega))
+
+        val lambda = Math.toRadians(apparentLongitude)
+        val eps = Math.toRadians(obliquity)
+
+        val ra = atan2(
+            cos(eps) * sin(lambda),
+            cos(lambda)
+        )
+
+        val dec = asin(sin(eps) * sin(lambda))
+
+        return Pair(ra, dec)
+    }
+
+    private fun lunarPosition(
+        jd: Double
+    ): Pair<Double, Double> {
+
+        val d = jd - 2451543.5
+
+        val node = Math.toRadians(
+            (125.1228 - 0.0529538083 * d + 360.0) % 360.0
+        )
+
+        val inclination = Math.toRadians(5.1454)
+
+        val peri = Math.toRadians(
+            (318.0634 + 0.1643573223 * d + 360.0) % 360.0
+        )
+
+        val eccentricity = 0.0549
+
+        val meanAnomaly = Math.toRadians(
+            (115.3654 + 13.0649929509 * d + 360.0 * 1000) % 360.0
+        )
+
+        val eccentricAnomaly = meanAnomaly +
+                eccentricity * sin(meanAnomaly) *
+                (1 + eccentricity * cos(meanAnomaly))
+
+        val xv = cos(eccentricAnomaly) - eccentricity
+        val yv = sqrt(1 - eccentricity * eccentricity) *
+                sin(eccentricAnomaly)
+
+        val trueAnomaly = atan2(yv, xv)
+        val radius = sqrt(xv * xv + yv * yv)
+
+        val xh = radius * (
+                cos(node) * cos(trueAnomaly + peri) -
+                sin(node) * sin(trueAnomaly + peri) * cos(inclination)
+                )
+
+        val yh = radius * (
+                sin(node) * cos(trueAnomaly + peri) +
+                cos(node) * sin(trueAnomaly + peri) * cos(inclination)
+                )
+
+        val zh = radius *
+                sin(trueAnomaly + peri) * sin(inclination)
+
+        val eclipticLongitude = atan2(yh, xh)
+        val eclipticLatitude = atan2(
+            zh, sqrt(xh * xh + yh * yh)
+        )
+
+        val obliquity = Math.toRadians(23.4393)
+
+        val xe = cos(eclipticLongitude) *
+                cos(eclipticLatitude)
+
+        val ye = sin(eclipticLongitude) *
+                cos(eclipticLatitude) * cos(obliquity) -
+                sin(eclipticLatitude) * sin(obliquity)
+
+        val ze = sin(eclipticLongitude) *
+                cos(eclipticLatitude) * sin(obliquity) +
+                sin(eclipticLatitude) * cos(obliquity)
+
+        val ra = atan2(ye, xe)
+        val dec = atan2(ze, sqrt(xe * xe + ye * ye))
+
+        return Pair(ra, dec)
+    }
+
+    private fun horizontal(
+        jd: Double,
+        ra: Double,
+        dec: Double
+    ): SkyPosition {
+
+        val d = jd - 2451545.0
+        val gmst = (
+                280.46061837 + 360.98564736629 * d
+                ) % 360.0
+
+        val lst = Math.toRadians(
+            (gmst + longitude + 360.0) % 360.0
+        )
+
+        val hourAngle = lst - ra
+        val lat = Math.toRadians(latitude)
+
+        val altitude = asin(
+            sin(lat) * sin(dec) +
+                    cos(lat) * cos(dec) * cos(hourAngle)
+        )
+
+        val azimuth = atan2(
+            -sin(hourAngle) * cos(dec),
+            sin(dec) * cos(lat) -
+                    cos(dec) * sin(lat) * cos(hourAngle)
+        )
+
+        return SkyPosition(
+            Math.toDegrees(altitude),
+            (Math.toDegrees(azimuth) + 360.0) % 360.0
+        )
+    }
+
+    // ------------------------------------------------
+    // ASTROLABE: STEREOGRAPHIC SKY PROJECTION
+    // North at top, East to right.
+    // ------------------------------------------------
+
+    private fun drawAstrolabe(
+        c: Canvas,
         cx: Float,
         cy: Float,
-        r: Float
+        r: Float,
+        now: Calendar
     ) {
-        val radius = r * 0.55f
+        val radius = r * 0.57f
 
-        paint(gold, 1.8f)
-        canvas.drawCircle(cx, cy, radius, p)
+        // Horizon circle
+        setPaint(gold, 1.5f)
+        c.drawCircle(cx, cy, radius, p)
 
-        paint(muted, 1f)
-        canvas.drawCircle(cx, cy, radius * 0.83f, p)
-        canvas.drawCircle(cx, cy, radius * 0.65f, p)
+        // Altitude circles
+        for (alt in intArrayOf(15, 30, 45, 60, 75)) {
+            val projected = radius *
+                    tan(Math.toRadians((90 - alt) / 2.0)) /
+                    tan(Math.toRadians(45.0))
+
+            setPaint(muted, 0.8f)
+            c.drawCircle(cx, cy, projected.toFloat(), p)
+        }
 
         // Cardinal directions
         val directions = arrayOf("N", "E", "S", "W")
 
         for (i in 0..3) {
-            val angle = Math.toRadians((-90 + i * 90).toDouble())
+            val a = Math.toRadians(i * 90.0 - 90.0)
+            val x = cx + cos(a).toFloat() * radius
+            val y = cy + sin(a).toFloat() * radius
 
-            val tx = cx + cos(angle).toFloat() * radius * 0.94f
-            val ty = cy + sin(angle).toFloat() * radius * 0.94f
-
-            paint(cream, 1f, Paint.Style.FILL)
-            p.textSize = r * 0.075f
-            canvas.drawText(directions[i], tx, ty + 4f, p)
+            setPaint(cream, 1f, Paint.Style.FILL)
+            p.textSize = r * 0.065f
+            c.drawText(directions[i], x, y + 4f, p)
         }
 
-        // Altitude reference lines
-        for (i in 1..4) {
-            paint(muted, 0.8f)
-            canvas.drawCircle(
-                cx, cy,
-                radius * i / 5f,
-                p
-            )
-        }
+        val jd = julianDay(now)
 
-        paint(gold, 1.5f)
-        canvas.drawLine(
-            cx - radius, cy,
-            cx + radius, cy, p
+        val sun = solarPosition(jd)
+        val moon = lunarPosition(jd)
+
+        val sunHorizontal = horizontal(jd, sun.first, sun.second)
+        val moonHorizontal = horizontal(jd, moon.first, moon.second)
+
+        drawCelestialPoint(
+            c, cx, cy, radius,
+            sunHorizontal, gold, "S"
         )
-        canvas.drawLine(
-            cx, cy - radius,
-            cx, cy + radius, p
+
+        drawCelestialPoint(
+            c, cx, cy, radius,
+            moonHorizontal, blue, "M"
         )
+
+        // Astrolabe centre
+        setPaint(gold, 1f, Paint.Style.FILL)
+        c.drawCircle(cx, cy, 3f, p)
+    }
+
+    private fun drawCelestialPoint(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        position: SkyPosition,
+        color: Int,
+        label: String
+    ) {
+        // Only plot objects above the horizon.
+        if (position.altitude < 0.0) return
+
+        val zenithDistance =
+            90.0 - position.altitude
+
+        val projected = radius *
+                tan(Math.toRadians(zenithDistance / 2.0)) /
+                tan(Math.toRadians(45.0))
+
+        val a = Math.toRadians(position.azimuth - 90.0)
+
+        val x = cx + sin(Math.toRadians(position.azimuth)).toFloat() *
+                projected.toFloat()
+
+        val y = cy - cos(Math.toRadians(position.azimuth)).toFloat() *
+                projected.toFloat()
+
+        setPaint(color, 1f, Paint.Style.FILL)
+        c.drawCircle(x, y, 6f, p)
+
+        setPaint(cream, 1f, Paint.Style.FILL)
+        p.textSize = 11f
+        c.drawText(label, x + 12f, y - 8f, p)
     }
 
     // ------------------------------------------------
-    // INNER SIX-HOUR CLOCK
+    // SIX-HOUR CLOCK
+    // Hour, minute and second hands
     // ------------------------------------------------
 
-    private fun drawClock(
-        canvas: Canvas,
+    private fun drawSixHourClock(
+        c: Canvas,
         cx: Float,
         cy: Float,
         r: Float,
         now: Calendar
     ) {
-        val radius = r * 0.36f
+        val radius = r * 0.34f
 
-        paint(gold, 2.5f)
-        canvas.drawCircle(cx, cy, radius, p)
+        setPaint(gold, 2f)
+        c.drawCircle(cx, cy, radius, p)
 
-        paint(cream, 1f)
-        canvas.drawCircle(cx, cy, radius * 0.88f, p)
-
-        // Dial divisions
-        for (i in 0..59) {
-            val angle = Math.toRadians(-90.0 + i * 6.0)
-
-            val outer = radius * 0.96f
-            val inner = if (i % 10 == 0) {
-                radius * 0.82f
-            } else if (i % 5 == 0) {
-                radius * 0.88f
-            } else {
-                radius * 0.92f
-            }
-
-            val x1 = cx + cos(angle).toFloat() * inner
-            val y1 = cy + sin(angle).toFloat() * inner
-            val x2 = cx + cos(angle).toFloat() * outer
-            val y2 = cy + sin(angle).toFloat() * outer
-
-            paint(
-                if (i % 10 == 0) gold else muted,
-                if (i % 10 == 0) 2f else 0.8f
-            )
-            canvas.drawLine(x1, y1, x2, y2, p)
-        }
-
-        // Persian numerals: 6 at top, then 1–5 clockwise
         val numerals = arrayOf("۶", "۱", "۲", "۳", "۴", "۵")
 
         for (i in 0..5) {
-            val angle = Math.toRadians(-90.0 + i * 60.0)
+            val a = Math.toRadians(-90.0 + i * 60.0)
 
-            val tx = cx + cos(angle).toFloat() * radius * 0.68f
-            val ty = cy + sin(angle).toFloat() * radius * 0.68f
+            val x = cx + cos(a).toFloat() * radius * 0.70f
+            val y = cy + sin(a).toFloat() * radius * 0.70f
 
-            paint(cream, 1f, Paint.Style.FILL)
+            setPaint(cream, 1f, Paint.Style.FILL)
             p.textSize = radius * 0.25f
-            canvas.drawText(numerals[i], tx, ty + radius * 0.08f, p)
+            c.drawText(numerals[i], x, y + radius * 0.08f, p)
         }
 
-        // Six-hour hand
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val minute = now.get(Calendar.MINUTE)
+        val second = now.get(Calendar.SECOND)
+        val millis = now.get(Calendar.MILLISECOND)
+
+        // Each quarter starts at 18:00, 00:00, 06:00 or 12:00.
+        val quarter = quarterNumber(hour)
+        val quarterStart = (18 + quarter * 6) % 24
+
+        val elapsed =
+                ((hour - quarterStart + 24) % 24) * 3600.0 +
+                minute * 60.0 + second + millis / 1000.0
+
+        // Six-hour hand: one full revolution per six hours.
+        val hourFraction = elapsed / 21600.0
+
+        // Minute hand: one full revolution per hour.
+        val minuteFraction = (minute * 60.0 + second +
+                millis / 1000.0) / 3600.0
+
+        // Second hand: one full revolution per minute.
+        val secondFraction = (second + millis / 1000.0) / 60.0
+
+        drawHand(
+            c, cx, cy, radius * 0.52f,
+            hourFraction, gold, 4f
+        )
+
+        drawHand(
+            c, cx, cy, radius * 0.73f,
+            minuteFraction, turquoise, 2.5f
+        )
+
+        drawHand(
+            c, cx, cy, radius * 0.86f,
+            secondFraction, red, 1.3f
+        )
+
+        setPaint(gold, 1f, Paint.Style.FILL)
+        c.drawCircle(cx, cy, 6f, p)
+    }
+
+    private fun drawHand(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        length: Float,
+        fraction: Double,
+        color: Int,
+        thickness: Float
+    ) {
+        val angle = -PI / 2.0 + fraction * 2.0 * PI
+
+        val x = cx + cos(angle).toFloat() * length
+        val y = cy + sin(angle).toFloat() * length
+
+        setPaint(color, thickness)
+        c.drawLine(cx, cy, x, y, p)
+    }
+
+    // ------------------------------------------------
+    // PERSIAN DATE AND COMPLETE TIME READOUT
+    // ------------------------------------------------
+
+    private data class PersianDate(
+        val year: Int,
+        val month: Int,
+        val day: Int,
+        val season: String,
+        val monthName: String
+    )
+
+    private fun persianDate(now: Calendar): PersianDate {
+        val y = now.get(Calendar.YEAR)
+
+        val start = Calendar.getInstance()
+        start.clear()
+        start.set(y, Calendar.MARCH, 20, 0, 0, 0)
+
+        val startYear = if (now.timeInMillis >= start.timeInMillis) {
+            y
+        } else {
+            y - 1
+        }
+
+        val firstDay = Calendar.getInstance()
+        firstDay.clear()
+        firstDay.set(startYear, Calendar.MARCH, 20, 0, 0, 0)
+
+        val nextSpring = Calendar.getInstance()
+        nextSpring.clear()
+        nextSpring.set(startYear + 1, Calendar.MARCH, 20, 0, 0, 0)
+
+        val dayOfYear = (
+                (now.timeInMillis - firstDay.timeInMillis) /
+                        86400000L
+                ).toInt() + 1
+
+        val maxDay = (
+                (nextSpring.timeInMillis - firstDay.timeInMillis) /
+                        86400000L
+                ).toInt()
+
+        val dayIndex = dayOfYear.coerceIn(1, maxDay)
+
+        val month = if (dayIndex <= 186) {
+            (dayIndex - 1) / 31 + 1
+        } else {
+            7 + (dayIndex - 187) / 30
+        }
+
+        val day = if (month <= 6) {
+            (dayIndex - 1) % 31 + 1
+        } else {
+            (dayIndex - 187) % 30 + 1
+        }
+
+        val names = arrayOf(
+            "Farvardin", "Ordibehesht", "Khordad",
+            "Tir", "Mordad", "Shahrivar",
+            "Mehr", "Aban", "Azar",
+            "Dey", "Bahman", "Esfand"
+        )
+
+        val season = when (month) {
+            in 1..3 -> "Spring"
+            in 4..6 -> "Summer"
+            in 7..9 -> "Autumn"
+            else -> "Winter"
+        }
+
+        return PersianDate(
+            startYear - 621,
+            month,
+            day,
+            season,
+            names[month - 1]
+        )
+    }
+
+    private fun drawReadout(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        now: Calendar
+    ) {
+        val d = persianDate(now)
+
         val hour = now.get(Calendar.HOUR_OF_DAY)
         val minute = now.get(Calendar.MINUTE)
         val second = now.get(Calendar.SECOND)
 
-        val fraction =
-            (hour % 6 + minute / 60.0 + second / 3600.0) / 6.0
+        val quarter = quarterNumber(hour)
+        val quarterNames = arrayOf("I", "II", "III", "IV")
 
-        val angle = -PI / 2.0 + fraction * 2.0 * PI
+        val quarterStart = (18 + quarter * 6) % 24
+        val hourInQuarter =
+                ((hour - quarterStart + 24) % 24) + 1
 
-        val hx = cx + cos(angle).toFloat() * radius * 0.55f
-        val hy = cy + sin(angle).toFloat() * radius * 0.55f
+        val y = cy + r * 1.13f
 
-        paint(gold, 4f)
-        canvas.drawLine(cx, cy, hx, hy, p)
-
-        paint(red, 3f)
-        canvas.drawCircle(hx, hy, 4f, p)
-
-        paint(gold, 1f, Paint.Style.FILL)
-        canvas.drawCircle(cx, cy, 7f, p)
-    }
-
-    // ------------------------------------------------
-    // INFORMATION PANEL
-    // ------------------------------------------------
-
-    private fun drawInformation(
-        canvas: Canvas,
-        cx: Float,
-        cy: Float,
-        r: Float,
-        now: Calendar
-    ) {
-        val y = cy + r + 32f
-
-        val date = SimpleDateFormat(
-            "EEEE, d MMMM yyyy",
-            Locale.ENGLISH
-        ).format(now.time)
-
-        val hour = now.get(Calendar.HOUR_OF_DAY)
-        val quarter = ((hour + 6) / 6) % 4
-
-        val quarterNames = arrayOf(
-            "I  •  EVENING",
-            "II  •  NIGHT",
-            "III  •  MORNING",
-            "IV  •  AFTERNOON"
-        )
-
-        val seasonNames = arrayOf(
-            "SPRING",
-            "SUMMER",
-            "AUTUMN",
-            "WINTER"
-        )
-
-        val seasonIndex = (getYearProgress(now) * 4).toInt()
-            .coerceIn(0, 3)
-
-        paint(gold, 1f, Paint.Style.FILL)
+        setPaint(gold, 1f, Paint.Style.FILL)
         p.textSize = 16f
-        canvas.drawText(
+        c.drawText(
             String.format(
                 Locale.ENGLISH,
-                "%02d:%02d:%02d",
-                hour,
-                now.get(Calendar.MINUTE),
-                now.get(Calendar.SECOND)
+                "%s : %02d : %02d : %02d",
+                quarterNames[quarter],
+                hourInQuarter,
+                minute,
+                second
             ),
             cx, y, p
         )
 
-        paint(cream, 1f, Paint.Style.FILL)
-        p.textSize = 12f
-        canvas.drawText(date, cx, y + 27f, p)
-
-        paint(turquoise, 1f, Paint.Style.FILL)
-        p.textSize = 12f
-        canvas.drawText(
-            "DAY: ${quarterNames[quarter]}",
-            cx, y + 52f, p
+        setPaint(cream, 1f, Paint.Style.FILL)
+        p.textSize = 11f
+        c.drawText(
+            "QUARTER : HOUR : MINUTE : SECOND",
+            cx, y + 19f, p
         )
 
-        paint(gold, 1f, Paint.Style.FILL)
-        canvas.drawText(
-            "YEAR: ${seasonNames[seasonIndex]}",
-            cx, y + 75f, p
+        setPaint(gold, 1f, Paint.Style.FILL)
+        p.textSize = 12f
+        c.drawText(
+            "${d.year} : ${d.season} : ${d.monthName} : ${d.day}",
+            cx, y + 47f, p
         )
 
-        paint(muted, 1f, Paint.Style.FILL)
+        setPaint(cream, 1f, Paint.Style.FILL)
         p.textSize = 10f
-        canvas.drawText(
-            "ASTROLABE • SKY REFERENCE",
-            cx, y + 103f, p
+        c.drawText(
+            "YEAR : SEASON : MONTH : DAY",
+            cx, y + 65f, p
+        )
+
+        setPaint(turquoise, 1f, Paint.Style.FILL)
+        p.textSize = 12f
+        c.drawText(
+            "QUARTER : ${quarterNames[quarter]}",
+            cx, y + 88f, p
+        )
+
+        setPaint(cream, 1f, Paint.Style.FILL)
+        p.textSize = 10f
+        c.drawText(
+            "SUN  •  MOON  •  LOCAL SKY",
+            cx, y + 111f, p
+        )
+
+        setPaint(muted, 1f, Paint.Style.FILL)
+        p.textSize = 9f
+        c.drawText(
+            "SRINAGAR  34.08° N  74.83° E",
+            cx, y + 130f, p
         )
     }
 }
