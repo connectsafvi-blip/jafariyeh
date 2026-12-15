@@ -10,7 +10,6 @@ import android.location.LocationManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Typeface
 import android.view.View
 import android.view.MotionEvent
@@ -32,6 +31,7 @@ class MainActivity : Activity() {
         setContentView(clock)
 
         requestLocation()
+
         handler.post(object : Runnable {
             override fun run() {
                 clock.invalidate()
@@ -41,21 +41,25 @@ class MainActivity : Activity() {
     }
 
     private fun requestLocation() {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED) {
+        val fine = checkSelfPermission(
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 
+        val coarse = checkSelfPermission(
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!fine && !coarse) {
             requestPermissions(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
-                ), 101
+                ),
+                101
             )
-            return
+        } else {
+            readLocation()
         }
-
-        readLocation()
     }
 
     override fun onRequestPermissionsResult(
@@ -68,33 +72,38 @@ class MainActivity : Activity() {
         )
 
         if (requestCode == 101 &&
-            grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+            grantResults.any {
+                it == PackageManager.PERMISSION_GRANTED
+            }) {
             readLocation()
         }
     }
 
     private fun readLocation() {
         try {
-            val manager =
-                getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val manager = getSystemService(
+                Context.LOCATION_SERVICE
+            ) as LocationManager
 
             val providers = manager.getProviders(true)
-
             var best: Location? = null
 
             for (provider in providers) {
                 val location = manager.getLastKnownLocation(provider)
+
                 if (location != null &&
-                    (best == null ||
-                     location.accuracy < best.accuracy)) {
+                    (best == null || location.accuracy < best.accuracy)
+                ) {
                     best = location
                 }
             }
 
             if (best != null) {
-                clock.setLocation(best.latitude, best.longitude)
+                clock.setLocation(
+                    best.latitude,
+                    best.longitude
+                )
             }
-        } catch (_: SecurityException) {
         } catch (_: Exception) {
         }
     }
@@ -107,42 +116,30 @@ class MainActivity : Activity() {
 
 class JafariyehView(context: Context) : View(context) {
 
-    private val bg = Color.rgb(8, 27, 34)
-    private val deep = Color.rgb(5, 19, 25)
-    private val gold = Color.rgb(218, 177, 94)
-    private val paleGold = Color.rgb(245, 218, 155)
-    private val turquoise = Color.rgb(28, 119, 119)
-    private val cream = Color.rgb(239, 226, 194)
-    private val red = Color.rgb(174, 74, 61)
+    private val background = Color.rgb(7, 25, 32)
+    private val dark = Color.rgb(4, 17, 23)
+    private val gold = Color.rgb(218, 180, 105)
+    private val cream = Color.rgb(245, 226, 190)
+    private val turquoise = Color.rgb(34, 125, 125)
+    private val red = Color.rgb(170, 65, 55)
 
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 2f
-        textSize = 24f
-    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var latitude = 34.08
     private var longitude = 74.83
 
     private var screen = 0
 
-    private val calendar = Calendar.getInstance()
-
-    private data class Star(
-        val name: String,
-        val ra: Double,
-        val dec: Double
-    )
-
     private val stars = listOf(
-        Star("Sirius", 101.287, -16.716),
-        Star("Vega", 279.234, 38.783),
-        Star("Arcturus", 213.915, 19.182),
-        Star("Capella", 79.172, 45.998),
-        Star("Rigel", 78.634, -8.202),
-        Star("Betelgeuse", 88.793, 7.407),
-        Star("Altair", 297.696, 8.868),
-        Star("Spica", 201.298, -11.161),
-        Star("Deneb", 310.358, 45.280)
+        Pair(101.287, -16.716),
+        Pair(279.234, 38.783),
+        Pair(213.915, 19.182),
+        Pair(79.172, 45.998),
+        Pair(78.634, -8.202),
+        Pair(88.793, 7.407),
+        Pair(297.696, 8.868),
+        Pair(201.298, -11.161),
+        Pair(310.358, 45.280)
     )
 
     fun setLocation(lat: Double, lon: Double) {
@@ -157,7 +154,7 @@ class JafariyehView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
 
-        canvas.drawColor(bg)
+        canvas.drawColor(background)
 
         if (screen == 0) {
             drawQuadrans(canvas, w, h)
@@ -168,101 +165,87 @@ class JafariyehView(context: Context) : View(context) {
         drawNavigation(canvas, w, h)
     }
 
-    // ------------------------------------------------
+    // ================================================
     // QUADRANS VI
-    // ------------------------------------------------
+    // ================================================
 
-    private fun drawQuadrans(canvas: Canvas, w: Float, h: Float) {
-
+    private fun drawQuadrans(
+        canvas: Canvas,
+        w: Float,
+        h: Float
+    ) {
         val cx = w / 2f
-        val cy = h * 0.43f
-        val radius = min(w * 0.39f, h * 0.34f)
+        val cy = h * 0.42f
+        val r = min(w * 0.39f, h * 0.32f)
 
-        drawBackgroundOrnament(canvas, cx, cy, radius)
+        drawBackgroundOrnament(canvas, cx, cy, r)
 
-        // Outer ornamental rings
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 5f
-        p.color = gold
-        canvas.drawCircle(cx, cy, radius + 13f, p)
+        paint.style = Paint.Style.STROKE
+        paint.color = gold
+        paint.strokeWidth = 4f
+        canvas.drawCircle(cx, cy, r + 12f, paint)
 
-        p.strokeWidth = 1.5f
-        canvas.drawCircle(cx, cy, radius + 5f, p)
+        paint.strokeWidth = 1.5f
+        canvas.drawCircle(cx, cy, r, paint)
+        canvas.drawCircle(cx, cy, r - 8f, paint)
 
-        p.color = turquoise
-        p.strokeWidth = 3f
-        canvas.drawCircle(cx, cy, radius, p)
-
-        p.color = gold
-        p.strokeWidth = 1.5f
-        canvas.drawCircle(cx, cy, radius - 8f, p)
-
-        // Four six-hour quarters
+        // Four divisions
         for (i in 0..3) {
-            val angle = Math.toRadians(i * 90.0 - 90.0)
-            val x = cx + cos(angle).toFloat() * radius
-            val y = cy + sin(angle).toFloat() * radius
+            val a = Math.toRadians(i * 90.0 - 90.0)
+            val x = cx + cos(a).toFloat() * r
+            val y = cy + sin(a).toFloat() * r
 
-            p.color = gold
-            p.strokeWidth = 2f
-            canvas.drawLine(cx, cy, x, y, p)
+            paint.color = gold
+            paint.strokeWidth = 2f
+            canvas.drawLine(cx, cy, x, y, paint)
         }
 
-        // Persian numerals: ۶, ۱, ۲, ۳, ۴, ۵
+        // Persian numerals: ۶ at top, then ۱ to ۵ clockwise
         val numerals = listOf("۶", "۱", "۲", "۳", "۴", "۵")
 
-        p.color = cream
-        p.textSize = radius * 0.14f
-        p.typeface = Typeface.create(
-            "serif", Typeface.BOLD
-        )
-        p.textAlign = Paint.Align.CENTER
+        paint.style = Paint.Style.FILL
+        paint.color = cream
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = r * 0.15f
+        paint.typeface = Typeface.create("serif", Typeface.BOLD)
 
         for (i in numerals.indices) {
-            val angle = Math.toRadians(i * 60.0 - 90.0)
-
-            val r = radius * 0.79f
-
-            val x = cx + cos(angle).toFloat() * r
-            val y = cy + sin(angle).toFloat() * r
+            val a = Math.toRadians(i * 60.0 - 90.0)
+            val nr = r * 0.78f
+            val x = cx + cos(a).toFloat() * nr
+            val y = cy + sin(a).toFloat() * nr
 
             canvas.drawText(
                 numerals[i],
                 x,
-                y + p.textSize * 0.34f,
-                p
+                y + paint.textSize * 0.35f,
+                paint
             )
         }
 
-        // Quarter labels
-        val quarters = listOf("I", "II", "III", "IV")
+        // Four day quarters
+        val labels = listOf("I", "II", "III", "IV")
 
-        p.textSize = radius * 0.075f
-        p.color = paleGold
-        p.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = r * 0.075f
+        paint.color = gold
 
         for (i in 0..3) {
-            val angle = Math.toRadians(i * 90.0 - 45.0)
-            val r = radius * 0.42f
+            val a = Math.toRadians(i * 90.0 - 45.0)
+            val lr = r * 0.42f
+            val x = cx + cos(a).toFloat() * lr
+            val y = cy + sin(a).toFloat() * lr
 
-            val x = cx + cos(angle).toFloat() * r
-            val y = cy + sin(angle).toFloat() * r
-
-            canvas.drawText(
-                quarters[i],
-                x,
-                y,
-                p
-            )
+            canvas.drawText(labels[i], x, y, paint)
         }
 
-        // Current six-hour hand
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
-        val second = calendar.get(Calendar.SECOND)
+        // Time and quarter
+        val now = Calendar.getInstance()
+
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val minute = now.get(Calendar.MINUTE)
+        val second = now.get(Calendar.SECOND)
 
         val quarter = ((hour + 6) % 24) / 6
-
         val startHour = (18 + quarter * 6) % 24
 
         val elapsed =
@@ -270,41 +253,25 @@ class JafariyehView(context: Context) : View(context) {
             minute * 60.0 + second
 
         val fraction = elapsed / 21600.0
+        val handAngle = Math.toRadians(-90.0 + fraction * 360.0)
 
-        val handAngle =
-            Math.toRadians(-90.0 + fraction * 360.0)
+        val hx = cx + cos(handAngle).toFloat() * r * 0.68f
+        val hy = cy + sin(handAngle).toFloat() * r * 0.68f
 
-        val handLength = radius * 0.69f
+        paint.color = cream
+        paint.strokeWidth = 5f
+        canvas.drawLine(cx, cy, hx, hy, paint)
 
-        val hx = cx + cos(handAngle).toFloat() * handLength
-        val hy = cy + sin(handAngle).toFloat() * handLength
+        paint.style = Paint.Style.FILL
+        paint.color = red
+        canvas.drawCircle(cx, cy, 10f, paint)
 
-        p.color = paleGold
-        p.strokeWidth = 5f
-        p.strokeCap = Paint.Cap.ROUND
+        paint.color = gold
+        canvas.drawCircle(cx, cy, 4f, paint)
 
-        canvas.drawLine(cx, cy, hx, hy, p)
-
-        // Decorative counterweight
-        p.color = red
-        canvas.drawCircle(
-            cx - cos(handAngle).toFloat() * radius * 0.15f,
-            cy - sin(handAngle).toFloat() * radius * 0.15f,
-            5f,
-            p
-        )
-
-        // Central boss
-        p.color = gold
-        p.style = Paint.Style.FILL
-        canvas.drawCircle(cx, cy, 11f, p)
-
-        p.color = deep
-        canvas.drawCircle(cx, cy, 5f, p)
-
-        // Information below dial
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        // Season
+        val month = now.get(Calendar.MONTH)
+        val day = now.get(Calendar.DAY_OF_MONTH)
 
         val season = when (month) {
             2, 3, 4 -> "SPRING"
@@ -313,107 +280,423 @@ class JafariyehView(context: Context) : View(context) {
             else -> "WINTER"
         }
 
-        val quarterName = listOf(
-            "I  ·  18:00 – 00:00",
-            "II ·  00:00 – 06:00",
-            "III · 06:00 – 12:00",
-            "IV · 12:00 – 18:00"
+        val quarterText = listOf(
+            "I  |  18:00 - 00:00",
+            "II |  00:00 - 06:00",
+            "III | 06:00 - 12:00",
+            "IV |  12:00 - 18:00"
         )[quarter]
 
-        p.textAlign = Paint.Align.CENTER
-        p.color = paleGold
-        p.textSize = 22f
-        p.typeface = Typeface.create("serif", Typeface.BOLD)
+        paint.textAlign = Paint.Align.CENTER
+        paint.color = cream
+        paint.textSize = 22f
+        paint.typeface = Typeface.create("serif", Typeface.BOLD)
 
+        canvas.drawText("JAFARIYEH", cx, h * 0.80f, paint)
+
+        paint.textSize = 15f
+        paint.color = gold
+        canvas.drawText(quarterText, cx, h * 0.845f, paint)
+
+        paint.textSize = 16f
+        paint.color = cream
         canvas.drawText(
-            "JAFARIYEH",
+            "$season  |  $day ${monthName(month)}",
             cx,
-            h * 0.825f,
-            p
+            h * 0.885f,
+            paint
         )
 
-        p.textSize = 15f
-        p.color = cream
-
-        canvas.drawText(
-            quarterName,
-            cx,
-            h * 0.86f,
-            p
+        paint.textSize = 14f
+        val time = String.format(
+            Locale.getDefault(),
+            "%02d:%02d:%02d",
+            hour, minute, second
         )
 
-        p.color = gold
-        p.textSize = 17f
-
-        canvas.drawText(
-            "$season  ·  ${day} ${monthName(month)}",
-            cx,
-            h * 0.895f,
-            p
-        )
-
-        p.color = cream
-        p.textSize = 13f
-
-        canvas.drawText(
-            String.format(
-                Locale.getDefault(),
-                "%02d:%02d:%02d",
-                hour, minute, second
-            ),
-            cx,
-            h * 0.925f,
-            p
-        )
+        canvas.drawText(time, cx, h * 0.92f, paint)
     }
 
     private fun monthName(month: Int): String {
-        return arrayOf(
-            "January", "February", "March",
-            "April", "May", "June",
-            "July", "August", "September",
-            "October", "November", "December"
-        )[month]
+        val names = arrayOf(
+            "January", "February", "March", "April",
+            "May", "June", "July", "August",
+            "September", "October", "November", "December"
+        )
+        return names[month]
     }
 
-    // ------------------------------------------------
-    // ASTROLABE / LOCAL SKY
-    // ------------------------------------------------
+    // ================================================
+    // ASTROLABE SCREEN
+    // ================================================
 
-    private fun drawAstrolabe(canvas: Canvas, w: Float, h: Float) {
-
+    private fun drawAstrolabe(
+        canvas: Canvas,
+        w: Float,
+        h: Float
+    ) {
         val cx = w / 2f
-        val cy = h * 0.44f
-        val radius = min(w * 0.40f, h * 0.34f)
+        val cy = h * 0.42f
+        val r = min(w * 0.39f, h * 0.32f)
 
-        drawBackgroundOrnament(canvas, cx, cy, radius)
+        drawBackgroundOrnament(canvas, cx, cy, r)
 
-        p.style = Paint.Style.STROKE
-        p.color = gold
-        p.strokeWidth = 4f
-        canvas.drawCircle(cx, cy, radius, p)
+        paint.style = Paint.Style.STROKE
+        paint.color = gold
+        paint.strokeWidth = 3f
 
-        p.strokeWidth = 1.5f
-        canvas.drawCircle(cx, cy, radius * 0.96f, p)
-        canvas.drawCircle(cx, cy, radius * 0.66f, p)
-        canvas.drawCircle(cx, cy, radius * 0.33f, p)
+        canvas.drawCircle(cx, cy, r, paint)
+        canvas.drawCircle(cx, cy, r * 0.66f, paint)
+        canvas.drawCircle(cx, cy, r * 0.33f, paint)
+
+        paint.color = turquoise
+        paint.strokeWidth = 1f
+        canvas.drawCircle(cx, cy, r * 0.83f, paint)
 
         // Altitude circles
-        for (alt in listOf(30, 60)) {
-            val r = radius * (90 - alt) / 90f
-            p.color = turquoise
-            p.strokeWidth = 1f
-            canvas.drawCircle(cx, cy, r, p)
-        }
+        canvas.drawCircle(cx, cy, r * 0.5f, paint)
 
-        // Cardinal directions
+        // Compass directions
         val directions = listOf("N", "E", "S", "W")
 
-        p.color = paleGold
-        p.textSize = 19f
-        p.textAlign = Paint.Align.CENTER
-        p.typeface = Typeface.DEFAULT_BOLD
+        paint.style = Paint.Style.FILL
+        paint.color = cream
+        paint.textSize = 19f
+        paint.textAlign = Paint.Align.CENTER
 
         for (i in 0..3) {
-            val angle = Math.toRadians(i * 90.0)
-            val x = cx + sin(angle).toFloat() * (radius +
+            val a = Math.toRadians(i * 90.0)
+            val x = cx + sin(a).toFloat() * (r + 19f)
+            val y = cy - cos(a).toFloat() * (r + 19f)
+
+            canvas.drawText(directions[i], x, y + 6f, paint)
+        }
+
+        // Sun
+        val sun = solarCoordinates()
+        val lst = localSiderealTime()
+
+        val sunPos = horizontalCoordinates(
+            sun.first,
+            sun.second,
+            lst
+        )
+
+        drawCelestialObject(
+            canvas, cx, cy, r,
+            sunPos.first, sunPos.second,
+            gold, 9f, "SUN"
+        )
+
+        // Stars
+        for (star in stars) {
+            val pos = horizontalCoordinates(
+                star.first,
+                star.second,
+                lst
+            )
+
+            drawCelestialObject(
+                canvas, cx, cy, r,
+                pos.first, pos.second,
+                cream, 4f, ""
+            )
+        }
+
+        // Schematic Moon position
+        val moonPos = horizontalCoordinates(
+            (sun.first + 45.0) % 360.0,
+            sun.second + 5.0,
+            lst
+        )
+
+        drawCelestialObject(
+            canvas, cx, cy, r,
+            moonPos.first, moonPos.second,
+            turquoise, 7f, "MOON*"
+        )
+
+        paint.textAlign = Paint.Align.CENTER
+        paint.color = cream
+        paint.textSize = 20f
+        paint.typeface = Typeface.create("serif", Typeface.BOLD)
+
+        canvas.drawText(
+            "FALAK  |  UNIVERSAL SKY",
+            cx,
+            h * 0.80f,
+            paint
+        )
+
+        paint.textSize = 14f
+        paint.color = gold
+
+        canvas.drawText(
+            String.format(
+                Locale.US,
+                "LAT %.2f°   LON %.2f°",
+                latitude,
+                longitude
+            ),
+            cx,
+            h * 0.845f,
+            paint
+        )
+
+        paint.color = cream
+        paint.textSize = 13f
+
+        canvas.drawText(
+            "NORTH  EAST  SOUTH  WEST",
+            cx,
+            h * 0.885f,
+            paint
+        )
+
+        paint.textSize = 11f
+
+        canvas.drawText(
+            "Approximate celestial projection | Moon schematic",
+            cx,
+            h * 0.92f,
+            paint
+        )
+    }
+
+    private fun drawCelestialObject(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        altitude: Double,
+        azimuth: Double,
+        color: Int,
+        size: Float,
+        label: String
+    ) {
+        if (altitude < 0.0) return
+
+        val distance = r * (90.0 - altitude) / 90.0
+        val a = Math.toRadians(azimuth)
+
+        val x = cx + sin(a).toFloat() * distance.toFloat()
+        val y = cy - cos(a).toFloat() * distance.toFloat()
+
+        paint.style = Paint.Style.FILL
+        paint.color = color
+
+        canvas.drawCircle(x, y, size, paint)
+
+        if (label.isNotEmpty()) {
+            paint.color = cream
+            paint.textSize = 11f
+            paint.textAlign = Paint.Align.LEFT
+            canvas.drawText(label, x + 10f, y - 7f, paint)
+        }
+    }
+
+    // ================================================
+    // ASTRONOMICAL CALCULATIONS
+    // ================================================
+
+    private fun solarCoordinates(): Pair<Double, Double> {
+        val jd =
+            System.currentTimeMillis() / 86400000.0 +
+            2440587.5
+
+        val n = jd - 2451545.0
+
+        val meanLongitude =
+            (280.460 + 0.9856474 * n) % 360.0
+
+        val meanAnomaly = Math.toRadians(
+            (357.528 + 0.9856003 * n) % 360.0
+        )
+
+        val longitude =
+            meanLongitude +
+            1.915 * sin(meanAnomaly) +
+            0.020 * sin(2.0 * meanAnomaly)
+
+        val obliquity = Math.toRadians(23.439)
+        val lambda = Math.toRadians(longitude)
+
+        val ra = atan2(
+            cos(obliquity) * sin(lambda),
+            cos(lambda)
+        )
+
+        val dec = asin(
+            sin(obliquity) * sin(lambda)
+        )
+
+        return Pair(
+            (Math.toDegrees(ra) + 360.0) % 360.0,
+            Math.toDegrees(dec)
+        )
+    }
+
+    private fun localSiderealTime(): Double {
+        val jd =
+            System.currentTimeMillis() / 86400000.0 +
+            2440587.5
+
+        val t = (jd - 2451545.0) / 36525.0
+
+        val gmst =
+            280.46061837 +
+            360.98564736629 * (jd - 2451545.0) +
+            0.000387933 * t * t -
+            t * t * t / 38710000.0
+
+        return (gmst + longitude + 360.0) % 360.0
+    }
+
+    private fun horizontalCoordinates(
+        ra: Double,
+        dec: Double,
+        lst: Double
+    ): Pair<Double, Double> {
+        val lat = Math.toRadians(latitude)
+        val declination = Math.toRadians(dec)
+
+        val hourAngle = Math.toRadians(
+            ((lst - ra + 540.0) % 360.0) - 180.0
+        )
+
+        val sinAltitude =
+            sin(lat) * sin(declination) +
+            cos(lat) * cos(declination) * cos(hourAngle)
+
+        val altitude = asin(
+            sinAltitude.coerceIn(-1.0, 1.0)
+        )
+
+        val azimuth = atan2(
+            sin(hourAngle),
+            cos(hourAngle) * sin(lat) -
+            tan(declination) * cos(lat)
+        ) + PI
+
+        return Pair(
+            Math.toDegrees(altitude),
+            (Math.toDegrees(azimuth) + 360.0) % 360.0
+        )
+    }
+
+    // ================================================
+    // ORNAMENTAL BACKGROUND
+    // ================================================
+
+    private fun drawBackgroundOrnament(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        r: Float
+    ) {
+        paint.style = Paint.Style.FILL
+        paint.color = dark
+        canvas.drawCircle(cx, cy, r + 28f, paint)
+
+        paint.style = Paint.Style.STROKE
+        paint.color = turquoise
+        paint.strokeWidth = 2f
+        canvas.drawCircle(cx, cy, r + 24f, paint)
+
+        paint.color = gold
+        paint.strokeWidth = 1f
+
+        for (i in 0 until 8) {
+            val a1 = Math.toRadians(i * 45.0)
+            val a2 = Math.toRadians((i + 1) * 45.0)
+
+            val x1 = cx + cos(a1).toFloat() * (r + 17f)
+            val y1 = cy + sin(a1).toFloat() * (r + 17f)
+
+            val x2 = cx + cos(a2).toFloat() * (r + 17f)
+            val y2 = cy + sin(a2).toFloat() * (r + 17f)
+
+            canvas.drawLine(x1, y1, x2, y2, paint)
+        }
+
+        paint.style = Paint.Style.FILL
+    }
+
+    // ================================================
+    // NAVIGATION
+    // ================================================
+
+    private fun drawNavigation(
+        canvas: Canvas,
+        w: Float,
+        h: Float
+    ) {
+        paint.style = Paint.Style.FILL
+        paint.color = dark
+
+        canvas.drawRect(
+            0f,
+            h - 75f,
+            w,
+            h,
+            paint
+        )
+
+        val y1 = h - 60f
+        val y2 = h - 25f
+
+        paint.color = if (screen == 0) gold else turquoise
+
+        canvas.drawRoundRect(
+            w * 0.12f,
+            y1,
+            w * 0.46f,
+            y2,
+            10f,
+            10f,
+            paint
+        )
+
+        paint.color = if (screen == 1) gold else turquoise
+
+        canvas.drawRoundRect(
+            w * 0.54f,
+            y1,
+            w * 0.88f,
+            y2,
+            10f,
+            10f,
+            paint
+        )
+
+        paint.color = cream
+        paint.textSize = 13f
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+
+        canvas.drawText(
+            "QUADRANS VI",
+            w * 0.29f,
+            h - 37f,
+            paint
+        )
+
+        canvas.drawText(
+            "ASTROLABE",
+            w * 0.71f,
+            h - 37f,
+            paint
+        )
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_UP) {
+            if (event.y > height - 80f) {
+                screen = if (event.x < width / 2f) 0 else 1
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+}
