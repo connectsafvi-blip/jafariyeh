@@ -945,29 +945,31 @@ private fun drawAstrolabe(
             c.drawText(numerals[i], x, y + radius * 0.08f, p)
         }
 
-        val hour = now.get(Calendar.HOUR_OF_DAY)
+                val hour = now.get(Calendar.HOUR_OF_DAY)
         val minute = now.get(Calendar.MINUTE)
         val second = now.get(Calendar.SECOND)
         val millis = now.get(Calendar.MILLISECOND)
 
-        // Each quarter starts at 18:00, 00:00, 06:00 or 12:00.
-        val quarter = quarterNumber(hour)
-        val quarterStart = (18 + quarter * 6) % 24
-
+        // Six-hour dial begins at 18:00 (6 PM).
         val elapsed =
-                ((hour - quarterStart + 24) % 24) * 3600.0 +
-                minute * 60.0 + second + millis / 1000.0
+            (((hour - 18 + 24) % 6).toDouble() * 3600.0) +
+            (minute.toDouble() * 60.0) +
+            second.toDouble() +
+            (millis.toDouble() / 1000.0)
 
-        // Six-hour hand: one full revolution per six hours.
+        // One complete revolution every six hours.
         val hourFraction = elapsed / 21600.0
 
-        // Minute hand: one full revolution per hour.
-        val minuteFraction = (minute * 60.0 + second +
-                millis / 1000.0) / 3600.0
+        // One complete revolution every hour.
+        val minuteFraction =
+            (minute.toDouble() * 60.0 +
+             second.toDouble() +
+             millis.toDouble() / 1000.0) / 3600.0
 
-        // Second hand: one full revolution per minute.
-        val secondFraction = (second + millis / 1000.0) / 60.0
-
+        // One complete revolution every minute.
+        val secondFraction =
+            (second.toDouble() +
+             millis.toDouble() / 1000.0) / 60.0
         drawHand(
             c, cx, cy, radius * 0.52f,
             hourFraction, gold, 4f
